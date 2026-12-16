@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Work Miles</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Work Miles">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#00704A">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+  :root { --green: #00704A; --deep: #00553A; --yellow: #FFD43B; --ink: #14241D; --soft: #54665E; --line: #DCE6E1; --page: #F1F6F3; --card: #FFFFFF; --link: #00704A; --red: #B3261E; }
+  @media (prefers-color-scheme: dark) { :root { --green: #0B3B2A; --ink: #ECF4F0; --soft: #A9BDB4; --line: #2A3A33; --page: #101A16; --card: #18241F; --link: #6FD3AC; --red: #FF9C94; } }
+  * { box-sizing: border-box; margin: 0; }
+  html { -webkit-text-size-adjust: 100%; background: var(--page); }
+  body { font: 17px/1.4 ui-rounded, -apple-system, system-ui, sans-serif; color: var(--ink); background: var(--page); min-height: 100dvh; padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; touch-action: manipulation; }
+  :focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 0 16px; }
+  header { background: var(--green); color: #fff; padding: calc(16px + env(safe-area-inset-top)) 0 20px; }
+  .sign { background: #fff; color: var(--deep); border-radius: 24px; padding: 18px 20px 14px; }
+  .on .sign { background: var(--yellow); color: #2B2200; }
+  .sign p { font-weight: 600; }
+  .big { font-size: 72px; line-height: 1.05; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .go { width: 100%; min-height: 68px; margin-top: 12px; border-radius: 34px; background: #fff; color: var(--deep); font-size: 24px; font-weight: 700; }
+  .on .go { background: var(--yellow); color: #2B2200; }
+  .go:active { opacity: .8; }
+  .go:disabled { opacity: .65; }
+  .cancel { display: block; margin: 8px auto 0; min-height: 44px; padding: 0 16px; color: #fff; font-weight: 600; }
+  .msg { margin-top: 12px; font-size: 15px; min-height: 21px; }
+  .sums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .sums dt { font-size: 15px; opacity: .85; }
+  .sums dd { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 0; }
+  .row { display: flex; gap: 8px; margin: 20px 0; }
+  .btn { flex: 1; min-height: 48px; border-radius: 24px; border: 1.5px solid var(--link); color: var(--link); font-weight: 600; padding: 0 12px; }
+  .btn.main { background: var(--link); color: var(--card); }
+  h2 { font-size: 20px; }
+  .day { display: flex; justify-content: space-between; font-size: 15px; color: var(--soft); font-weight: 600; margin: 16px 4px 6px; }
+  .list { background: var(--card); border-radius: 16px; overflow: hidden; }
+  .trip { width: 100%; min-height: 60px; padding: 10px 16px; display: flex; align-items: center; gap: 12px; text-align: left; }
+  .trip + .trip { border-top: 1px solid var(--line); }
+  .trip span { flex: 1; min-width: 0; }
+  .trip b, .trip small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trip small { font-size: 15px; color: var(--soft); }
+  .trip strong { font-size: 19px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .empty { color: var(--soft); margin-top: 8px; }
+  .more { display: block; margin: 12px auto 0; min-height: 44px; padding: 0 16px; color: var(--link); font-weight: 600; }
+  dialog { width: min(100% - 32px, 440px); margin: auto; border: 0; border-radius: 24px; padding: 20px; background: var(--card); color: var(--ink); }
+  dialog::backdrop { background: rgba(0, 0, 0, .5); }
+  label { display: block; font-size: 15px; font-weight: 600; margin-top: 14px; }
+  input { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--page); -webkit-appearance: none; appearance: none; }
+  .hint { font-size: 15px; color: var(--soft); margin-top: 6px; }
+  .bad { color: var(--red); font-size: 15px; margin-top: 8px; min-height: 21px; }
+  dialog .row { margin: 8px 0 0; }
+  .del { display: block; margin: 10px auto 0; min-height: 44px; padding: 0 16px; color: var(--red); font-weight: 600; }
+  .toast { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); max-width: 488px; margin: 0 auto; background: #14241D; color: #fff; border: 1px solid #ffffff33; border-radius: 16px; padding: 6px 8px 6px 16px; min-height: 52px; display: flex; align-items: center; justify-content: space-between; }
+  .toast button { min-height: 44px; padding: 0 12px; color: var(--yellow); font-weight: 700; }
+  footer { font-size: 14px; color: var(--soft); margin-top: 28px; }
+  footer a { color: inherit; }
+</style>
+</head>
+<body>
+<header id="top">
+  <div class="wrap">
+    <h1 class="sign" style="font-size:inherit;font-weight:inherit"><p id="label">Miles today</p><div class="big" id="hero">0</div></h1>
+    <button class="go" id="go">Start</button>
+    <button class="cancel" id="cancel" hidden>Cancel this drive</button>
+    <p class="msg" id="msg" role="status"></p>
+    <dl class="sums">
+      <div><dt>This week</dt><dd id="week">0</dd></div>
+      <div><dt id="monthName">Month</dt><dd id="month">0</dd></div>
+      <div><dt id="yearName">Year</dt><dd id="year">0</dd></div>
+    </dl>
+  </div>
+</header>
+<main class="wrap">
+  <div class="row">
+    <button class="btn" id="add">Add miles</button>
+    <button class="btn" id="export">Export</button>
+  </div>
+  <h2>Drives</h2>
+  <div id="drives"></div>
+  <button class="more" id="more" hidden>Show all drives</button>
+  <footer>Miles are the driving route from Start to Stop, not the exact path. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, routes by <a href="https://project-osrm.org">OSRM</a>.</footer>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <form id="form" novalidate>
+    <h2 id="dlgTitle">Edit drive</h2>
+    <p class="hint" id="dlgHint"></p>
+    <label>Miles<input id="fMiles" inputmode="decimal" autocomplete="off"></label>
+    <label>Date<input id="fDate" type="date"></label>
+    <label>What was it for?<input id="fNote" maxlength="120" placeholder="Client visit, supply run" autocomplete="off"></label>
+    <p class="bad" id="bad" role="alert"></p>
+    <div class="row"><button type="button" class="btn" id="close">Close</button><button class="btn main">Save</button></div>
+    <button type="button" class="del" id="del">Delete this drive</button>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button id="toastBtn">Undo</button></div>
+
+<script>
+"use strict";
+const KEY = "work-miles-v1", ROUTER = "https://router.project-osrm.org/route/v1/driving/";
+const $ = id => document.getElementById(id);
+const fresh = () => ({ drives: [], on: null });   // drive: {id, start, end, miles, note, how, rough, from, to}. from and to go once the route is known
+let canSave = true, db = load(), busy = false, showAll = false, editing = null, toastTimer;
+
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    return d && Array.isArray(d.drives) ? d : fresh();
+  } catch (e) { return fresh(); }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(db)); canSave = true; }
+  catch (e) { canSave = false; say("This phone isn't letting the app save. Turn off Private Browsing and try again."); }
+}
+const say = text => { $("msg").textContent = text; };
+const tenth = n => Math.round(n * 10) / 10;
+const num = n => tenth(n).toLocaleString("en-US", { maximumFractionDigits: 1 });
+const time = ms => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const pad = n => String(n).padStart(2, "0");
+const ymd = ms => { const d = new Date(ms); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+
+// ---- location and route
+function here() {
+  return new Promise((ok, no) => {
+    if (!navigator.geolocation) return no({ code: 0 });
+    navigator.geolocation.getCurrentPosition(p => ok({
+      lat: +p.coords.latitude.toFixed(3), lon: +p.coords.longitude.toFixed(3), rough: p.coords.accuracy > 500,
+    }), no, { enableHighAccuracy: true, maximumAge: 10000, timeout: 20000 });
+  });
+}
+function whyNot(e) {
+  if (e.code === 1) return "Location is blocked. On iPhone: Settings, Privacy & Security, Location Services, Safari Websites, then pick While Using the App.";
+  if (e.code === 3 || e.code === 2) return "Couldn't find your location. Step outside or wait a few seconds, then tap again.";
+  return "This browser can't share your location. Open the app in Safari.";
+}
+async function route(a, b) {
+  const stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
+  try {
+    const r = await fetch(ROUTER + a.lon + "," + a.lat + ";" + b.lon + "," + b.lat + "?overview=false", { signal: stop.signal });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const m = (await r.json())?.routes?.[0]?.distance;
+    if (typeof m !== "number") throw new Error("no route");
+    return tenth(m / 1609.344);
+  } finally { clearTimeout(t); }
+}
+// Fills in the miles of one drive. False when the map service can't be reached: the drive stays, and is tried again later.
+async function measure(d) {
+  let miles;
+  try { miles = await route(d.from, d.to); } catch (e) { return false; }
+  if (!db.drives.includes(d) || d.miles !== null) return true;   // deleted or typed in by hand while we waited
+  d.miles = miles; delete d.from; delete d.to;
+  save();
+  return true;
+}
+let sweeping = false;
+async function measureWaiting() {
+  if (sweeping || busy) return;
+  sweeping = true;
+  for (const d of db.drives.filter(d => d.miles === null && d.from && d.to)) if (!await measure(d)) break;
+  sweeping = false;
+  draw();
+}
+
+// ---- the main button
+async function go() {
+  if (busy) return;
+  busy = true;
+  const tapped = Date.now(), stopping = !!db.on;
+  say("Getting your location…"); draw();
+  try {
+    const spot = await here();
+    if (!stopping) {
+      db.on = { at: tapped, from: spot };
+      save();
+      if (canSave) say(spot.rough ? "Started, but your location is rough. Turn on Precise Location for Safari Websites." : "Started. You can lock your phone. Tap Stop when you get there.");
+    } else if (db.on) {
+      const d = { id: tapped, start: db.on.at, end: tapped, miles: null, note: "", how: "route", rough: !!(db.on.from.rough || spot.rough), from: db.on.from, to: spot };
+      db.drives.push(d); db.on = null; save();
+      say("Working out the miles…"); draw();
+      const ok = await measure(d);
+      if (!ok) say("Drive saved. No connection to the map service yet, so the miles will fill in later.");
+      else if (d.miles !== null && d.miles < 0.1) { say(""); edit(d, "You stopped about where you started. If it was a round trip, type the miles."); }
+      else if (d.miles !== null) say("Added " + num(d.miles) + " miles." + (d.rough ? " Your location was rough, so check the number." : ""));
+    }
+  } catch (e) { say(whyNot(e)); }
+  busy = false; draw();
+}
+function cancel() {
+  if (busy || !db.on) return;
+  const old = db.on;
+  db.on = null; save(); say(""); draw();
+  toast("Drive canceled", () => { if (!db.on) db.on = old; });
+}
+
+// ---- screen
+function sums(now = new Date()) {
+  const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+  const from = { today: new Date(y, m, d), week: new Date(y, m, d - now.getDay()), month: new Date(y, m, 1), year: new Date(y, 0, 1) };
+  const out = {};
+  for (const k in from) out[k] = db.drives.reduce((s, t) => s + (t.start >= from[k].getTime() ? t.miles ?? 0 : 0), 0);
+  return out;
+}
+function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
+function draw() {
+  const on = db.on, s = sums(), now = new Date();
+  $("top").classList.toggle("on", !!on);
+  $("label").textContent = on ? "Driving since " + (ymd(on.at) === ymd(now) ? "" : new Date(on.at).toLocaleDateString([], { weekday: "short" }) + " ") + time(on.at) : "Miles today";
+  const mins = on ? Math.max(0, Math.floor((now - on.at) / 60000)) : 0;
+  $("hero").textContent = on ? (mins < 60 ? mins + " min" : Math.floor(mins / 60) + " h " + mins % 60 + " m") : num(s.today);
+  $("go").textContent = busy ? "One second…" : on ? "Stop" : "Start";
+  $("go").disabled = busy;
+  $("cancel").hidden = !on || busy;
+  $("week").textContent = num(s.week); $("month").textContent = num(s.month); $("year").textContent = num(s.year);
+  $("monthName").textContent = now.toLocaleDateString([], { month: "long" }); $("yearName").textContent = now.getFullYear();
+
+  const sorted = [...db.drives].sort((a, b) => b.start - a.start), shown = showAll ? sorted : sorted.slice(0, 20);
+  const box = $("drives"); box.textContent = "";
+  if (!sorted.length) box.append(el("p", "Your first drive will show up here.", "empty"));
+  let day = "", list;
+  for (const t of shown) {
+    if (ymd(t.start) !== day) {
+      day = ymd(t.start);
+      const head = el("div", undefined, "day");
+      head.append(el("span", new Date(t.start).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })),
+        el("span", num(db.drives.reduce((a, x) => a + (ymd(x.start) === day ? x.miles ?? 0 : 0), 0)) + " mi"));
+      list = el("div", undefined, "list"); box.append(head, list);
+    }
+    const b = el("button", undefined, "trip"), mid = el("span");
+    const when = t.how === "hand" ? "Added by hand" : time(t.start) + " to " + time(t.end);
+    mid.append(el("b", t.note || "Work drive"), el("small", when + (t.rough ? ", rough location" : "")));
+    b.append(mid, el("strong", t.miles === null ? "Waiting" : num(t.miles) + " mi"));
+    b.onclick = () => edit(t);
+    list.append(b);
+  }
+  $("more").hidden = showAll || sorted.length <= 20;
+  $("export").disabled = !sorted.length; $("export").style.opacity = sorted.length ? 1 : .45;
+}
+function toast(text, undo) {
+  clearTimeout(toastTimer);
+  $("toastText").textContent = text; $("toast").hidden = false;
+  $("toastBtn").onclick = () => { undo(); save(); $("toast").hidden = true; draw(); };
+  toastTimer = setTimeout(() => { $("toast").hidden = true; }, 7000);
+}
+
+// ---- edit and add by hand
+function edit(t, hint = "") {
+  editing = t;
+  $("dlgTitle").textContent = t ? "Edit drive" : "Add miles";
+  $("dlgHint").textContent = hint || (t && t.miles === null ? "The miles fill in when you're online, or you can type them." : "");
+  $("fMiles").value = t && t.miles !== null && t.miles >= 0.1 ? t.miles : "";
+  $("fDate").value = ymd(t ? t.start : Date.now()); $("fDate").max = ymd(Date.now());
+  $("fNote").value = t ? t.note : ""; $("bad").textContent = ""; $("del").hidden = !t;
+  $("dlg").showModal();
+}
+function submit(e) {
+  e.preventDefault();
+  const raw = $("fMiles").value.trim().replace(/^(\d+),(\d{1,2})$/, "$1.$2").replace(/,/g, ""), miles = tenth(Number(raw)), date = $("fDate").value, t = editing;
+  const keepWaiting = t && t.miles === null && raw === "";
+  if (!keepWaiting && (raw === "" || !(miles > 0) || miles > 2000)) { $("bad").textContent = "Type the miles as a number, like 12.4."; return; }
+  if (!/^\d{4}-\d\d-\d\d$/.test(date) || date > ymd(Date.now())) { $("bad").textContent = "Pick today or an earlier date."; return; }
+  const [y, m, d] = date.split("-").map(Number), note = $("fNote").value.trim();
+  if (t) {
+    if (date !== ymd(t.start)) { const o = new Date(t.start), n = new Date(y, m - 1, d, o.getHours(), o.getMinutes(), o.getSeconds()).getTime(); t.end += n - t.start; t.start = n; }
+    if (!keepWaiting && miles !== t.miles) { t.miles = miles; t.rough = false; t.typed = true; delete t.from; delete t.to; }
+    t.note = note;
+  } else {
+    const n = new Date(), at = new Date(y, m - 1, d, n.getHours(), n.getMinutes(), n.getSeconds()).getTime();
+    db.drives.push({ id: Date.now(), start: at, end: at, miles, note, how: "hand", rough: false });
+  }
+  save(); $("dlg").close(); if (canSave) say(""); draw();
+}
+function remove() {
+  const t = editing;
+  db.drives = db.drives.filter(x => x !== t); save(); $("dlg").close(); say(""); draw();
+  toast("Drive deleted", () => { db.drives.push(t); });
+}
+
+// ---- export
+function csv() {
+  const q = v => '"' + String(v).replace(/"/g, '""') + '"', text = v => q(/^[=+\-@\t]/.test(v) ? "'" + v : v);
+  const rows = [...db.drives].sort((a, b) => a.start - b.start).map(t => {
+    const hand = t.how === "hand";
+    return [ymd(t.start), hand ? "" : time(t.start), hand ? "" : time(t.end), t.miles ?? "", text(t.note), hand || t.typed ? "Typed" : t.rough ? "Route, rough location" : "Route"]
+      .map((v, i) => i === 3 || i === 4 ? v : q(v)).join(",");
+  });
+  return "﻿Date,Start,Stop,Miles,Purpose,How measured\r\n" + rows.join("\r\n") + "\r\n";
+}
+async function exportCsv() {
+  if (!db.drives.length) return;
+  const file = new File([csv()], "work-miles-" + ymd(Date.now()) + ".csv", { type: "text/csv" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = el("a"); a.href = URL.createObjectURL(file); a.download = file.name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
+$("go").onclick = go; $("cancel").onclick = cancel; $("add").onclick = () => edit(null); $("export").onclick = exportCsv;
+$("more").onclick = () => { showAll = true; draw(); };
+$("form").onsubmit = submit; $("close").onclick = () => $("dlg").close(); $("del").onclick = remove;
+setInterval(() => { if (db.on && !document.hidden) draw(); }, 15000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { draw(); measureWaiting(); } });
+addEventListener("online", measureWaiting);
+addEventListener("storage", e => { if (e.key === KEY && !busy) { db = load(); draw(); } });
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+draw(); measureWaiting();
+</script>
+</body>
+</html>
