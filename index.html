@@ -8,59 +8,66 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Work Miles">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#00704A">
+<meta name="theme-color" content="#F98372">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <style>
-  :root { --green: #00704A; --deep: #00553A; --yellow: #FFD43B; --ink: #14241D; --soft: #54665E; --line: #DCE6E1; --page: #F1F6F3; --card: #FFFFFF; --link: #00704A; --red: #B3261E; }
-  @media (prefers-color-scheme: dark) { :root { --green: #0B3B2A; --ink: #ECF4F0; --soft: #A9BDB4; --line: #2A3A33; --page: #101A16; --card: #18241F; --link: #6FD3AC; --red: #FF9C94; } }
+  :root { --ink: #3F0A13; --soft: #5E1A24; --red: #A3142A; --line: #7a142433; --glass: #ffffff94; --glass2: #ffffffb8; --rim: #ffffffb0; --solid: #fff5f3; --field: #ffffffb3; --accent: #B01F35; --base: #F2655F;
+    --bg: radial-gradient(90% 55% at 8% 4%, #FFB494 0, #FFB49400 100%), radial-gradient(80% 50% at 100% 30%, #FF8FA0 0, #FF8FA000 100%), radial-gradient(90% 50% at 0 78%, #FF9D7E 0, #FF9D7E00 100%), linear-gradient(160deg, #FF8E76, #F2655F 50%, #E8556B); }
+  @media (prefers-color-scheme: dark) { :root { --ink: #FFF1EE; --soft: #FFD3CB; --red: #FFB3AC; --line: #ffffff2b; --glass: #ffffff1c; --glass2: #ffffff2e; --rim: #ffffff40; --solid: #5a1a24; --field: #ffffff1c; --accent: #FFC2B8; --base: #6E1A28;
+    --bg: radial-gradient(90% 55% at 8% 4%, #A8452F 0, #A8452F00 100%), radial-gradient(80% 50% at 100% 35%, #8E2740 0, #8E274000 100%), linear-gradient(160deg, #8A2C28, #6E1A28 50%, #4C1226); } }
   * { box-sizing: border-box; margin: 0; }
-  html { -webkit-text-size-adjust: 100%; background: var(--page); }
-  body { font: 17px/1.4 ui-rounded, -apple-system, system-ui, sans-serif; color: var(--ink); background: var(--page); min-height: 100dvh; padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+  html { -webkit-text-size-adjust: 100%; background: var(--base); }
+  body { font: 17px/1.4 ui-rounded, -apple-system, system-ui, sans-serif; color: var(--ink); min-height: 100dvh; padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
+  body::before { content: ""; position: fixed; inset: 0; height: 100lvh; z-index: -1; background: var(--bg); }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; border: 0; background: none; touch-action: manipulation; }
-  :focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   [hidden] { display: none !important; }
   .wrap { max-width: 520px; margin: 0 auto; padding: 0 16px; }
-  header { background: var(--green); color: #fff; padding: calc(16px + env(safe-area-inset-top)) 0 20px; }
-  .sign { background: #fff; color: var(--deep); border-radius: 24px; padding: 18px 20px 14px; }
-  .on .sign { background: var(--yellow); color: #2B2200; }
+  header { padding: calc(16px + env(safe-area-inset-top)) 0 0; }
+  .sign, .sums, .list, .btn, .cancel, footer { background: var(--glass); border: 1px solid var(--rim); box-shadow: 0 8px 28px #6b0f1f24, inset 0 1px 0 #ffffff66; -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); }
+  .sign { border-radius: 28px; padding: 18px 20px 14px; }
+  .on .sign { background: linear-gradient(135deg, #FFE0A0ee, #FFC25Aee); color: #3B1500; }
   .sign p { font-weight: 600; }
   .big { font-size: 72px; line-height: 1.05; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-  .go { width: 100%; min-height: 68px; margin-top: 12px; border-radius: 34px; background: #fff; color: var(--deep); font-size: 24px; font-weight: 700; }
-  .on .go { background: var(--yellow); color: #2B2200; }
+  .go { width: 100%; min-height: 68px; margin-top: 12px; border-radius: 34px; background: #fff; color: #A3142A; font-size: 24px; font-weight: 700; box-shadow: 0 8px 28px #6b0f1f33; }
+  .on .go { background: linear-gradient(135deg, #FFE0A0, #FFC25A); color: #3B1500; }
   .go:active { opacity: .8; }
-  .go:disabled { opacity: .65; }
-  .cancel { display: block; margin: 8px auto 0; min-height: 44px; padding: 0 16px; color: #fff; font-weight: 600; }
-  .msg { margin-top: 12px; font-size: 15px; min-height: 21px; }
-  .sums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
-  .sums dt { font-size: 15px; opacity: .85; }
+  .go:disabled { opacity: .75; }
+  .cancel { display: block; margin: 12px auto 0; min-height: 44px; padding: 0 20px; border-radius: 22px; font-weight: 600; }
+  .msg { margin: 12px 4px 0; font-size: 15px; font-weight: 500; }
+  .msg:empty { display: none; }
+  .sums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; padding: 14px 20px; border-radius: 24px; }
+  .sums dt { font-size: 15px; color: var(--soft); }
   .sums dd { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; margin: 0; }
-  .row { display: flex; gap: 8px; margin: 20px 0; }
-  .btn { flex: 1; min-height: 48px; border-radius: 24px; border: 1.5px solid var(--link); color: var(--link); font-weight: 600; padding: 0 12px; }
-  .btn.main { background: var(--link); color: var(--card); }
+  .row { display: flex; gap: 8px; margin: 12px 0 24px; }
+  .btn { flex: 1; min-height: 48px; border-radius: 24px; font-weight: 600; padding: 0 12px; }
+  .btn.main { background: #fff; color: #A3142A; }
   h2 { font-size: 20px; }
-  .day { display: flex; justify-content: space-between; font-size: 15px; color: var(--soft); font-weight: 600; margin: 16px 4px 6px; }
-  .list { background: var(--card); border-radius: 16px; overflow: hidden; }
+  .day { display: flex; justify-content: space-between; font-size: 15px; font-weight: 600; margin: 16px 4px 6px; }
+  .list { border-radius: 20px; overflow: hidden; }
   .trip { width: 100%; min-height: 60px; padding: 10px 16px; display: flex; align-items: center; gap: 12px; text-align: left; }
   .trip + .trip { border-top: 1px solid var(--line); }
   .trip span { flex: 1; min-width: 0; }
   .trip b, .trip small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .trip small { font-size: 15px; color: var(--soft); }
   .trip strong { font-size: 19px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .empty { color: var(--soft); margin-top: 8px; }
-  .more { display: block; margin: 12px auto 0; min-height: 44px; padding: 0 16px; color: var(--link); font-weight: 600; }
-  dialog { width: min(100% - 32px, 440px); margin: auto; border: 0; border-radius: 24px; padding: 20px; background: var(--card); color: var(--ink); }
-  dialog::backdrop { background: rgba(0, 0, 0, .5); }
+  .empty { margin-top: 8px; }
+  .more { display: block; margin: 12px auto 0; min-height: 44px; padding: 0 16px; font-weight: 600; }
+  dialog { width: min(100% - 32px, 440px); margin: auto; border: 1px solid var(--rim); border-radius: 28px; padding: 20px; background: var(--solid); color: var(--ink); box-shadow: 0 20px 60px #3f0a1366; }
+  dialog::backdrop { background: #3f0a1355; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  dialog .btn { box-shadow: none; border-color: var(--line); }
+  dialog .btn.main { background: #A3142A; color: #fff; }
   label { display: block; font-size: 15px; font-weight: 600; margin-top: 14px; }
-  input { display: block; width: 100%; min-height: 48px; margin-top: 4px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--page); -webkit-appearance: none; appearance: none; }
+  input { display: block; width: 100%; font-size: 17px; font-weight: 400; min-height: 48px; margin-top: 4px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--field); -webkit-appearance: none; appearance: none; }
   .hint { font-size: 15px; color: var(--soft); margin-top: 6px; }
   .bad { color: var(--red); font-size: 15px; margin-top: 8px; min-height: 21px; }
   dialog .row { margin: 8px 0 0; }
   .del { display: block; margin: 10px auto 0; min-height: 44px; padding: 0 16px; color: var(--red); font-weight: 600; }
-  .toast { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); max-width: 488px; margin: 0 auto; background: #14241D; color: #fff; border: 1px solid #ffffff33; border-radius: 16px; padding: 6px 8px 6px 16px; min-height: 52px; display: flex; align-items: center; justify-content: space-between; }
-  .toast button { min-height: 44px; padding: 0 12px; color: var(--yellow); font-weight: 700; }
-  footer { font-size: 14px; color: var(--soft); margin-top: 28px; }
+  .toast { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); max-width: 488px; margin: 0 auto; background: #3F0A13; color: #fff; border: 1px solid #ffffff33; border-radius: 20px; padding: 6px 8px 6px 16px; min-height: 52px; display: flex; align-items: center; justify-content: space-between; }
+  .toast button { min-height: 44px; padding: 0 12px; color: #FFD684; font-weight: 700; }
+  footer { font-size: 14px; color: var(--soft); margin-top: 28px; padding: 12px 16px; border-radius: 20px; }
   footer a { color: inherit; }
 </style>
 </head>
