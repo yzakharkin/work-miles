@@ -178,7 +178,7 @@ function plan() {
     if (want && !t.sent) { put(want); t.sent = want; }
   }
 }
-let sending = false;
+let sending = false, sheetSaid = "";
 async function sendOut() {
   if (sending || !db.sheet || !db.out.length || navigator.onLine === false) return drawSync();
   sending = true;
@@ -187,8 +187,10 @@ async function sendOut() {
     let ok = false;
     try {
       const r = await fetch(db.sheet, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(row), signal: stop.signal });
-      ok = r.ok && !/^\s*</.test(await r.text());
-    } catch (e) {}
+      const said = (await r.text()).trim();
+      ok = r.ok && said === "ok";
+      sheetSaid = ok || said.startsWith("<") ? "" : said.slice(0, 160);   // the script's own words when it could not write the row
+    } catch (e) { sheetSaid = ""; }
     clearTimeout(t);
     if (!ok) break;
     const i = db.out.indexOf(row);
@@ -200,7 +202,7 @@ async function sendOut() {
 function drawSync() {
   const n = db.out.length;
   $("sheet").textContent = db.sheet ? "Sheet on" : "Sheet";
-  $("sync").textContent = !db.sheet ? "" : n ? n + (n === 1 ? " row is" : " rows are") + " waiting to go to your sheet, and will send when you're online." : "";
+  $("sync").textContent = !db.sheet ? "" : n ? n + (n === 1 ? " row is" : " rows are") + " waiting to go to your sheet" + (sheetSaid ? ". The sheet said: " + sheetSaid : ", and will send when you're online.") : "";
 }
 function chips(box, picked, pick) {
   box.textContent = "";
