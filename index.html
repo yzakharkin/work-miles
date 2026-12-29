@@ -128,7 +128,8 @@
   <form id="sheetForm" novalidate>
     <h2 id="sheetTitle">Google Sheet</h2>
     <p class="hint">Paste the web app link here once. After that, every drive goes to the sheet as a row: date, miles, purpose.</p>
-    <label>Link<input id="fSheet" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label>
+    <label>Link<input id="fSheet" inputmode="url" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" style="-webkit-user-select:text;user-select:text"></label>
+    <button type="button" class="btn main" id="pasteBtn" style="width:100%;margin-top:10px">Paste link</button>
     <label class="check" id="pastRow"><input type="checkbox" id="fPast" checked><span id="pastText">Also send my past drives</span></label>
     <p class="bad" id="sheetBad" role="alert"></p>
     <div class="row"><button type="button" class="btn" id="sheetClose">Close</button><button class="btn main">Save</button></div>
@@ -142,7 +143,7 @@
 const KEY = "work-miles-v1", ROUTER = "https://router.project-osrm.org/route/v1/driving/";
 const $ = id => document.getElementById(id);
 const PURPOSES = ["Commonwealth Private", "Commonwealth Classes", "Commonwealth Class and Private", "Day One Private"];
-const SHEET_LINK = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+const SHEET_LINK = /https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/;   // found anywhere in what was pasted, so extra words or spaces don't matter
 // drive: {id, start, end, miles, note, how, rough, from, to, sent}. from and to go once the route is known. sent is the row that the sheet has for it.
 // sheet is the link that she pasted, out the rows that wait to go there, purpose the one picked for the next drive.
 const fresh = () => ({ drives: [], on: null, sheet: "", out: [], purpose: "" });
@@ -406,8 +407,8 @@ function openSheet() {
 }
 function saveSheet(e) {
   e.preventDefault();
-  const link = $("fSheet").value.trim();
-  if (!SHEET_LINK.test(link)) { $("sheetBad").textContent = "That doesn't look like the link. It starts with https://script.google.com/macros/s/ and ends with /exec."; return; }
+  const link = ($("fSheet").value.match(SHEET_LINK) || [""])[0];
+  if (!link) { $("sheetBad").textContent = "That doesn't look like the link. It starts with https://script.google.com/macros/s/ and ends with /exec."; return; }
   if (!db.sheet && !$("fPast").checked) for (const t of db.drives) if (t.miles > 0) t.sent = rowOf(t);   // old drives count as there already
   db.sheet = link; save(); $("sheetDlg").close();
   if (canSave) say("Sheet connected. New drives go there by themselves.");
@@ -416,6 +417,14 @@ function saveSheet(e) {
 function sheetOff() {
   db.sheet = ""; db.out = []; store(); $("sheetDlg").close(); say("Stopped sending to the sheet. Your drives stay here."); draw();
 }
+async function pasteLink() {
+  try {
+    const text = await navigator.clipboard.readText(), link = (text.match(SHEET_LINK) || [""])[0];
+    if (link) { $("fSheet").value = link; $("sheetBad").textContent = ""; }
+    else $("sheetBad").textContent = "The link isn't what's copied right now. Copy it from the text message first, then tap Paste link.";
+  } catch (e) { $("sheetBad").textContent = "The phone didn't allow the paste. Tap Paste link again, then tap the small Paste bubble that pops up."; }
+}
+$("pasteBtn").onclick = pasteLink;
 $("sheet").onclick = openSheet; $("sheetForm").onsubmit = saveSheet; $("sheetClose").onclick = () => $("sheetDlg").close(); $("sheetOff").onclick = sheetOff;
 $("go").onclick = go; $("cancel").onclick = cancel; $("add").onclick = () => edit(null); $("export").onclick = exportCsv;
 $("more").onclick = () => { showAll = true; draw(); };
