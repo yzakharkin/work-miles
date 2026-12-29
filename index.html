@@ -143,7 +143,8 @@
 const KEY = "work-miles-v1", ROUTER = "https://router.project-osrm.org/route/v1/driving/";
 const $ = id => document.getElementById(id);
 const PURPOSES = ["Commonwealth Private", "Commonwealth Classes", "Commonwealth Class and Private", "Day One Private"];
-const SHEET_LINK = /https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/;   // found anywhere in what was pasted, so extra words or spaces don't matter
+const SHEET_LINK = /https:\/\/script\.google\.com\/macros\/s\/[\w-]+?\/exec/g;
+const linkIn = text => (String(text).match(SHEET_LINK) || []).pop() || "";   // the last link in the text: a new one pasted after an old one wins   // found anywhere in what was pasted, so extra words or spaces don't matter
 // drive: {id, start, end, miles, note, how, rough, from, to, sent}. from and to go once the route is known. sent is the row that the sheet has for it.
 // sheet is the link that she pasted, out the rows that wait to go there, purpose the one picked for the next drive.
 const fresh = () => ({ drives: [], on: null, sheet: "", out: [], purpose: "" });
@@ -407,11 +408,12 @@ function openSheet() {
 }
 function saveSheet(e) {
   e.preventDefault();
-  const link = ($("fSheet").value.match(SHEET_LINK) || [""])[0];
+  const link = linkIn($("fSheet").value);
   if (!link) { $("sheetBad").textContent = "That doesn't look like the link. It starts with https://script.google.com/macros/s/ and ends with /exec."; return; }
   if (!db.sheet && !$("fPast").checked) for (const t of db.drives) if (t.miles > 0) t.sent = rowOf(t);   // old drives count as there already
+  const changed = !!db.sheet && db.sheet !== link;
   db.sheet = link; save(); $("sheetDlg").close();
-  if (canSave) say("Sheet connected. New drives go there by themselves.");
+  if (canSave) say(changed ? "New sheet link saved." : "Sheet connected. New drives go there by themselves.");
   draw();
 }
 function sheetOff() {
@@ -419,12 +421,13 @@ function sheetOff() {
 }
 async function pasteLink() {
   try {
-    const text = await navigator.clipboard.readText(), link = (text.match(SHEET_LINK) || [""])[0];
+    const text = await navigator.clipboard.readText(), link = linkIn(text);
     if (link) { $("fSheet").value = link; $("sheetBad").textContent = ""; }
     else $("sheetBad").textContent = "The link isn't what's copied right now. Copy it from the text message first, then tap Paste link.";
   } catch (e) { $("sheetBad").textContent = "The phone didn't allow the paste. Tap Paste link again, then tap the small Paste bubble that pops up."; }
 }
 $("pasteBtn").onclick = pasteLink;
+$("fSheet").onfocus = () => $("fSheet").select();   // so that a paste by hand replaces the old link
 $("sheet").onclick = openSheet; $("sheetForm").onsubmit = saveSheet; $("sheetClose").onclick = () => $("sheetDlg").close(); $("sheetOff").onclick = sheetOff;
 $("go").onclick = go; $("cancel").onclick = cancel; $("add").onclick = () => edit(null); $("export").onclick = exportCsv;
 $("more").onclick = () => { showAll = true; draw(); };
