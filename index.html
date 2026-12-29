@@ -65,6 +65,18 @@
   .bad { color: var(--red); font-size: 15px; margin-top: 8px; min-height: 21px; }
   dialog .row { margin: 8px 0 0; }
   .del { display: block; margin: 10px auto 0; min-height: 44px; padding: 0 16px; color: var(--red); font-weight: 600; }
+  .why { margin-top: 12px; }
+  .why p { font-size: 15px; font-weight: 600; margin: 0 4px 6px; }
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chip { min-height: 48px; padding: 6px 12px; border-radius: 18px; font-size: 15px; font-weight: 600; line-height: 1.2; background: var(--glass); border: 1px solid var(--rim); }
+  .chip[aria-pressed=true] { background: #fff; color: #A3142A; border-color: #fff; box-shadow: 0 4px 16px #6b0f1f33; }
+  dialog .chips { margin-top: 8px; }
+  dialog .chip { border-color: var(--line); }
+  dialog .chip[aria-pressed=true] { background: #A3142A; color: #fff; border-color: #A3142A; box-shadow: none; }
+  label.check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 500; }
+  input[type=checkbox] { display: inline-block; width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; flex: none; -webkit-appearance: auto; appearance: auto; accent-color: #A3142A; }
+  .sync { margin: -14px 4px 22px; font-size: 15px; font-weight: 500; }
+  .sync:empty { display: none; }
   .toast { position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); max-width: 488px; margin: 0 auto; background: #3F0A13; color: #fff; border: 1px solid #ffffff33; border-radius: 20px; padding: 6px 8px 6px 16px; min-height: 52px; display: flex; align-items: center; justify-content: space-between; }
   .toast button { min-height: 44px; padding: 0 12px; color: #FFD684; font-weight: 700; }
   footer { font-size: 14px; color: var(--soft); margin-top: 28px; padding: 12px 16px; border-radius: 20px; }
@@ -76,6 +88,7 @@
   <div class="wrap">
     <h1 class="sign" style="font-size:inherit;font-weight:inherit"><p id="label">Miles today</p><div class="big" id="hero">0</div></h1>
     <button class="go" id="go">Start</button>
+    <div class="why"><p id="whyLabel">What's this drive for?</p><div class="chips" id="why" role="group" aria-labelledby="whyLabel"></div></div>
     <button class="cancel" id="cancel" hidden>Cancel this drive</button>
     <p class="msg" id="msg" role="status"></p>
     <dl class="sums">
@@ -89,7 +102,9 @@
   <div class="row">
     <button class="btn" id="add">Add miles</button>
     <button class="btn" id="export">Export</button>
+    <button class="btn" id="sheet">Sheet</button>
   </div>
+  <p class="sync" id="sync" role="status"></p>
   <h2>Drives</h2>
   <div id="drives"></div>
   <button class="more" id="more" hidden>Show all drives</button>
@@ -103,9 +118,21 @@
     <label>Miles<input id="fMiles" inputmode="decimal" autocomplete="off"></label>
     <label>Date<input id="fDate" type="date"></label>
     <label>What was it for?<input id="fNote" maxlength="120" placeholder="Client visit, supply run" autocomplete="off"></label>
+    <div class="chips" id="noteChips" role="group" aria-label="Pick a purpose"></div>
     <p class="bad" id="bad" role="alert"></p>
     <div class="row"><button type="button" class="btn" id="close">Close</button><button class="btn main">Save</button></div>
     <button type="button" class="del" id="del">Delete this drive</button>
+  </form>
+</dialog>
+<dialog id="sheetDlg" aria-labelledby="sheetTitle">
+  <form id="sheetForm" novalidate>
+    <h2 id="sheetTitle">Google Sheet</h2>
+    <p class="hint">Paste the web app link here once. After that, every drive goes to the sheet as a row: date, miles, purpose.</p>
+    <label>Link<input id="fSheet" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label>
+    <label class="check" id="pastRow"><input type="checkbox" id="fPast" checked><span id="pastText">Also send my past drives</span></label>
+    <p class="bad" id="sheetBad" role="alert"></p>
+    <div class="row"><button type="button" class="btn" id="sheetClose">Close</button><button class="btn main">Save</button></div>
+    <button type="button" class="del" id="sheetOff">Stop sending to the sheet</button>
   </form>
 </dialog>
 <div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button id="toastBtn">Undo</button></div>
@@ -114,18 +141,72 @@
 "use strict";
 const KEY = "work-miles-v1", ROUTER = "https://router.project-osrm.org/route/v1/driving/";
 const $ = id => document.getElementById(id);
-const fresh = () => ({ drives: [], on: null });   // drive: {id, start, end, miles, note, how, rough, from, to}. from and to go once the route is known
+const PURPOSES = ["Commonwealth Private", "Commonwealth Classes", "Commonwealth Class and Private", "Day One Private"];
+const SHEET_LINK = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
+// drive: {id, start, end, miles, note, how, rough, from, to, sent}. from and to go once the route is known. sent is the row that the sheet has for it.
+// sheet is the link that she pasted, out the rows that wait to go there, purpose the one picked for the next drive.
+const fresh = () => ({ drives: [], on: null, sheet: "", out: [], purpose: "" });
 let canSave = true, db = load(), busy = false, showAll = false, editing = null, toastTimer;
 
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY));
-    return d && Array.isArray(d.drives) ? d : fresh();
+    return d && Array.isArray(d.drives) ? { ...fresh(), ...d, out: Array.isArray(d.out) ? d.out : [] } : fresh();
   } catch (e) { return fresh(); }
 }
-function save() {
+function store() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); canSave = true; }
   catch (e) { canSave = false; say("This phone isn't letting the app save. Turn off Private Browsing and try again."); }
+}
+function save() { plan(); store(); sendOut(); }
+
+// ---- the Google Sheet. It only takes new rows, so a changed or deleted drive gets a row with minus miles, and then its new row.
+const rowOf = t => ({ date: ymd(t.start), miles: t.miles, purpose: t.note || "" });
+const sameRow = (a, b) => a.date === b.date && a.miles === b.miles && a.purpose === b.purpose;
+function put(row) {   // a row and its opposite that both still wait cancel out
+  const i = db.out.findIndex(r => r.date === row.date && r.purpose === row.purpose && r.miles === -row.miles);
+  if (i >= 0) db.out.splice(i, 1); else db.out.push(row);
+}
+function takeBack(t) { if (t.sent) { put({ ...t.sent, miles: -t.sent.miles }); delete t.sent; } }
+function plan() {
+  if (!db.sheet) return;
+  for (const t of db.drives) {
+    const want = t.miles !== null && t.miles > 0 ? rowOf(t) : null;
+    if (t.sent && (!want || !sameRow(t.sent, want))) takeBack(t);
+    if (want && !t.sent) { put(want); t.sent = want; }
+  }
+}
+let sending = false;
+async function sendOut() {
+  if (sending || !db.sheet || !db.out.length || navigator.onLine === false) return drawSync();
+  sending = true;
+  while (db.sheet && db.out.length) {
+    const row = db.out[0], stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
+    let ok = false;
+    try {
+      const r = await fetch(db.sheet, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(row), signal: stop.signal });
+      ok = r.ok && !/^\s*</.test(await r.text());
+    } catch (e) {}
+    clearTimeout(t);
+    if (!ok) break;
+    const i = db.out.indexOf(row);
+    if (i >= 0) db.out.splice(i, 1);
+    store();
+  }
+  sending = false; drawSync();
+}
+function drawSync() {
+  const n = db.out.length;
+  $("sheet").textContent = db.sheet ? "Sheet on" : "Sheet";
+  $("sync").textContent = !db.sheet ? "" : n ? n + (n === 1 ? " row is" : " rows are") + " waiting to go to your sheet, and will send when you're online." : "";
+}
+function chips(box, picked, pick) {
+  box.textContent = "";
+  for (const p of PURPOSES) {
+    const b = el("button", p, "chip"); b.type = "button"; b.setAttribute("aria-pressed", String(p === picked()));
+    b.onclick = () => { pick(p === picked() ? "" : p); chips(box, picked, pick); };
+    box.append(b);
+  }
 }
 const say = text => { $("msg").textContent = text; };
 const tenth = n => Math.round(n * 10) / 10;
@@ -189,7 +270,7 @@ async function go() {
       save();
       if (canSave) say(spot.rough ? "Started, but your location is rough. Turn on Precise Location for Safari Websites." : "Started. You can lock your phone. Tap Stop when you get there.");
     } else if (db.on) {
-      const d = { id: tapped, start: db.on.at, end: tapped, miles: null, note: "", how: "route", rough: !!(db.on.from.rough || spot.rough), from: db.on.from, to: spot };
+      const d = { id: tapped, start: db.on.at, end: tapped, miles: null, note: db.purpose || "", how: "route", rough: !!(db.on.from.rough || spot.rough), from: db.on.from, to: spot };
       db.drives.push(d); db.on = null; save();
       say("Working out the miles…"); draw();
       const ok = await measure(d);
@@ -249,6 +330,8 @@ function draw() {
   }
   $("more").hidden = showAll || sorted.length <= 20;
   $("export").disabled = !sorted.length; $("export").style.opacity = sorted.length ? 1 : .45;
+  chips($("why"), () => db.purpose, p => { db.purpose = p; store(); });
+  drawSync();
 }
 function toast(text, undo) {
   clearTimeout(toastTimer);
@@ -264,7 +347,9 @@ function edit(t, hint = "") {
   $("dlgHint").textContent = hint || (t && t.miles === null ? "The miles fill in when you're online, or you can type them." : "");
   $("fMiles").value = t && t.miles !== null && t.miles >= 0.1 ? t.miles : "";
   $("fDate").value = ymd(t ? t.start : Date.now()); $("fDate").max = ymd(Date.now());
-  $("fNote").value = t ? t.note : ""; $("bad").textContent = ""; $("del").hidden = !t;
+  $("fNote").value = t ? t.note : db.purpose || ""; $("bad").textContent = ""; $("del").hidden = !t;
+  const again = () => chips($("noteChips"), () => $("fNote").value.trim(), p => { $("fNote").value = p; });
+  $("fNote").oninput = again; again();
   $("dlg").showModal();
 }
 function submit(e) {
@@ -286,6 +371,7 @@ function submit(e) {
 }
 function remove() {
   const t = editing;
+  if (db.sheet) takeBack(t);
   db.drives = db.drives.filter(x => x !== t); save(); $("dlg").close(); say(""); draw();
   toast("Drive deleted", () => { db.drives.push(t); });
 }
@@ -310,16 +396,37 @@ async function exportCsv() {
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
+// ---- connect the sheet
+function openSheet() {
+  const past = db.drives.filter(t => !t.sent && t.miles > 0).length;
+  $("fSheet").value = db.sheet; $("sheetBad").textContent = ""; $("sheetOff").hidden = !db.sheet;
+  $("pastRow").hidden = !!db.sheet || !past; $("fPast").checked = true;
+  $("pastText").textContent = "Also send my " + past + (past === 1 ? " past drive" : " past drives");
+  $("sheetDlg").showModal();
+}
+function saveSheet(e) {
+  e.preventDefault();
+  const link = $("fSheet").value.trim();
+  if (!SHEET_LINK.test(link)) { $("sheetBad").textContent = "That doesn't look like the link. It starts with https://script.google.com/macros/s/ and ends with /exec."; return; }
+  if (!db.sheet && !$("fPast").checked) for (const t of db.drives) if (t.miles > 0) t.sent = rowOf(t);   // old drives count as there already
+  db.sheet = link; save(); $("sheetDlg").close();
+  if (canSave) say("Sheet connected. New drives go there by themselves.");
+  draw();
+}
+function sheetOff() {
+  db.sheet = ""; db.out = []; store(); $("sheetDlg").close(); say("Stopped sending to the sheet. Your drives stay here."); draw();
+}
+$("sheet").onclick = openSheet; $("sheetForm").onsubmit = saveSheet; $("sheetClose").onclick = () => $("sheetDlg").close(); $("sheetOff").onclick = sheetOff;
 $("go").onclick = go; $("cancel").onclick = cancel; $("add").onclick = () => edit(null); $("export").onclick = exportCsv;
 $("more").onclick = () => { showAll = true; draw(); };
 $("form").onsubmit = submit; $("close").onclick = () => $("dlg").close(); $("del").onclick = remove;
 setInterval(() => { if (db.on && !document.hidden) draw(); }, 15000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { draw(); measureWaiting(); } });
-addEventListener("online", measureWaiting);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { draw(); measureWaiting(); sendOut(); } });
+addEventListener("online", () => { measureWaiting(); sendOut(); });
 addEventListener("storage", e => { if (e.key === KEY && !busy) { db = load(); draw(); } });
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-draw(); measureWaiting();
+draw(); measureWaiting(); sendOut();
 </script>
 </body>
 </html>
